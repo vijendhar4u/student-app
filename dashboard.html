@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Records Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: #f8f9fa;
+        }
+        /* Top Navigation Header bar */
+        .navbar {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logout-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        /* Input Form styling */
+        .form-section {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        .form-inline {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #444;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .action-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        /* Records Data Table layout */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f1f2f6;
+        }
+        .edit-btn {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .delete-btn {
+            background-color: #c0392b;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h2>🎓 Student Administration Portal</h2>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="container">
+        <!-- Section to input or change student information -->
+        <div class="form-section">
+            <h3 id="form-action-title">Add New Student Record</h3>
+            <form id="student-form" class="form-inline">
+                <!-- Hidden input to keep track of row IDs when editing -->
+                <input type="hidden" id="student-id">
+                
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="student-name" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Roll Number</label>
+                    <input type="text" id="student-roll" required placeholder="STU101">
+                </div>
+                <div class="form-group">
+                    <label>Grade / Class</label>
+                    <input type="text" id="student-grade" required placeholder="A+ or 10th">
+                </div>
+                <button type="submit" id="save-btn" class="action-btn">Save Record</button>
+            </form>
+        </div>
+
+        <!-- Section showing list of records -->
+        <h3>Registered Students</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Roll Number</th>
+                    <th>Grade</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="student-table-body">
+                <!-- Data will be loaded here dynamically using JavaScript later -->
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #888;">No student records found. Connect the backend to view data.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+        <script>
+        const API_URL = "http://localhost:5000/api/students";
+        
+        // Ensure user has logged in before loading screen contents
+        window.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('student_token');
+            if (!token) {
+                alert("Unauthorized access! Please login first.");
+                window.location.href = 'index.html';
+            } else {
+                loadStudents(); // Fetch list from database if token is present
+            }
+        });
+
+        // 1. READ: Fetch records list and render table elements dynamically
+        async function loadStudents() {
+            try {
+                const response = await fetch(API_URL);
+                const students = await response.json();
+                
+                const tableBody = document.getElementById('student-table-body');
+                tableBody.innerHTML = ""; // Wipe baseline sample text placeholder row
+
+                if (students.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888;">No records found. Add your first student above!</td></tr>`;
+                    return;
+                }
+
+                students.forEach(student => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${student.id}</td>
+                        <td>${student.name}</td>
+                        <td>${student.roll_number}</td>
+                        <td>${student.grade}</td>
+                        <td>
+                            <button class="edit-btn" onclick="prepareEdit(${student.id}, '${student.name}', '${student.roll_number}', '${student.grade}')">Edit</button>
+                            <button class="delete-btn" onclick="deleteStudent(${student.id})">Delete</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Error reading records database lists:", err);
+            }
+        }
+
+        // 2. CREATE & UPDATE Handler
+        document.getElementById('student-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('student-id').value;
+            const name = document.getElementById('student-name').value;
+            const roll_number = document.getElementById('student-roll').value;
+            const grade = document.getElementById('student-grade').value;
+
+            const payload = { name, roll_number, grade };
+            
+            // If ID field is hidden empty -> Add new student. If it holds value -> Modify entry instead.
+            const isEdit = id !== "";
+            const targetUrl = isEdit ? `${API_URL}/${id}` : API_URL;
+            const targetMethod = isEdit ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(targetUrl, {
+                    method: targetMethod,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) return alert(data.error);
+
+                alert(data.message);
+                resetForm();
+                loadStudents(); // Freshly redraw table matching new modifications
+            } catch (err) {
+                alert("Communication error processing database updates.");
+            }
+        });
+
+        // Fill form fields with target values when user clicks 'Edit' row button
+        function prepareEdit(id, name, roll, grade) {
+            document.getElementById('form-action-title').innerText = "Modify Student Record";
+            document.getElementById('save-btn').innerText = "Update Record";
+            document.getElementById('student-id').value = id;
+            document.getElementById('student-name').value = name;
+            document.getElementById('student-roll').value = roll;
+            document.getElementById('student-grade').value = grade;
+        }
+
+        // 3. DELETE: Target record removal via backend pipeline
+        async function deleteStudent(id) {
+            if (!confirm("Are you sure you want to completely remove this student record?")) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                const data = await response.json();
+                alert(data.message);
+                loadStudents(); // Redraw layout following deletions
+            } catch (err) {
+                alert("Failed connecting to target server execution route.");
+            }
+        }
+
+        // Reset inputs back down to normal mode setup
+        function resetForm() {
+            document.getElementById('form-action-title').innerText = "Add New Student Record";
+            document.getElementById('save-btn').innerText = "Save Record";
+            document.getElementById('student-form').reset();
+            document.getElementById('student-id').value = "";
+        }
+
+        // Wipe localized credentials token and kick user back to base login terminal
+        function logout() {
+            localStorage.removeItem('student_token');
+            alert("Logged out securely!");
+            window.location.href = 'index.html';
+        }
+    </script>
+
+</body>
+</html>

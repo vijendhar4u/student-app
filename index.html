@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Portal - Login</title>
+    <style>
+        /* Base styles for a clean layout */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        /* Centered login card box */
+        .login-card {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 350px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #666;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .toggle-text {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #0066cc;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <!-- The header text changes depending on if we are registering or logging in -->
+        <h2 id="form-title">Student Portal Login</h2>
+        
+        <form id="auth-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter password" required>
+            </div>
+            <button type="submit" id="submit-btn">Sign In</button>
+        </form>
+
+        <!-- A helpful button to switch between registering a new account and logging in -->
+        <p class="toggle-text" id="toggle-link" onclick="toggleMode()">New user? Create an account</p>
+    </div>
+
+    <script>
+        // Track whether the user wants to sign in or sign up
+        let isLoginMode = true;
+
+        // Toggle form design elements visually 
+        function toggleMode() {
+            isLoginMode = !isLoginMode;
+            const title = document.getElementById('form-title');
+            const button = document.getElementById('submit-btn');
+            const link = document.getElementById('toggle-link');
+            
+            if (isLoginMode) {
+                title.innerText = "Student Portal Login";
+                button.innerText = "Sign In";
+                link.innerText = "New user? Create an account";
+            } else {
+                title.innerText = "Create New Account";
+                button.innerText = "Register Now";
+                link.innerText = "Already have an account? Sign In";
+            }
+        }
+
+        // Intercept form submissions and send them to our server port 5000
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault(); // Stop the page from refreshing automatically
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            // Determine which URL link path to target based on current selection mode
+            const endpoint = isLoginMode ? '/api/login' : '/api/register';
+            
+            try {
+                // Send a fetch request over network to our running Node server
+                const response = await fetch(`http://localhost:5000${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // Alert the user if the server replies back with an operational error
+                    alert(data.error || "Something went wrong.");
+                    return;
+                }
+
+                alert(data.message);
+
+                if (isLoginMode) {
+                    // If login succeeds, securely store the digital token in the browser storage
+                    localStorage.setItem('student_token', data.token);
+                    // Automatically redirect user forward into their control dashboard page
+                    window.location.href = 'dashboard.html';
+                } else {
+                    // If registration succeeds, switch back smoothly to sign in view
+                    toggleMode();
+                }
+
+            } catch (err) {
+                alert("Cannot connect to server. Ensure your backend node script is active!");
+            }
+        });
+    </script>
+</body>
+</html>
